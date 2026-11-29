@@ -9,14 +9,14 @@
     "test": "node test/smoke.js && node test/credentials.js",
     "create-admin": "node scripts/createAdmin.js",
     "migrate:mongo": "node scripts/migrateFromMongo.js",
-    "backup": "node scripts/backupFirestore.js"
+    "backup": "node scripts/backupFirestore.js",
+    "check-ai": "node scripts/checkAi.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@google/generative-ai": "^0.24.1",
     "axios": "^1.15.2",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",

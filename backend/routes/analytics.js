@@ -7,7 +7,7 @@ const Lecture = require('../models/Lecture');
 const Progress = require('../models/Progress');
 const Result = require('../models/Result');
 const User = require('../models/User');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { generate, classify, getApiKey } = require('../utils/gemini');
 
 // @desc    Get Student Analytics (Global or Per Course)
 // @route   GET /api/analytics/student/:userId
@@ -192,7 +192,7 @@ router.get('/faculty/:courseId', protect, authorize('faculty', 'admin'), async (
 router.post('/ai-insights', protect, async (req, res) => {
   const { type, data } = req.body;
 
-  if (!process.env.GEMINI_API_KEY) {
+  if (!getApiKey()) {
     return res.status(200).json({ 
       success: true, 
       insights: "Please add GEMINI_API_KEY to generate AI insights." 
@@ -200,9 +200,6 @@ router.post('/ai-insights', protect, async (req, res) => {
   }
 
   try {
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
     let prompt = "";
     if (type === "student") {
       prompt = `As an AI Academic Advisor, analyze this student's data:
@@ -221,13 +218,14 @@ router.post('/ai-insights', protect, async (req, res) => {
       Provide a concise analysis of class health and 2 suggestions for the instructor to improve engagement and scores. Keep it under 150 words.`;
     }
 
-    const result = await model.generateContent(prompt);
-    const insights = result.response.text();
+    const { text: insights } = await generate({ apiKey: getApiKey(), message: prompt });
 
     res.status(200).json({ success: true, insights });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: 'AI Generation Failed' });
+    console.error('AI insights error:', err && err.message ? err.message : err);
+    const known = classify(err);
+    if (known && known.code === 'BLOCKED') return res.status(200).json({ success: true, insights: known.message });
+    res.status(known ? known.status : 500).json({ success: false, message: known ? known.message : 'AI Generation Failed' });
   }
 });
 

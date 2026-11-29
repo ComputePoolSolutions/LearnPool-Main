@@ -22,6 +22,15 @@ api.interceptors.response.use(x => x, error => {
   return Promise.reject(error);
 });
 
+// A message people can act on: the server's own explanation when there is one, and a clear
+// "the server cannot be reached" when there is no answer at all (backend not running, wrong address, blocked).
+export function apiErrorMessage(err, fallback = 'Something went wrong.') {
+  const message = err && err.response && err.response.data && err.response.data.message;
+  if (typeof message === 'string' && message) return message;
+  if (!err || !err.response) return `Cannot reach the LearnPool server at ${API_BASE}. Make sure the backend is running (npm run dev in the backend folder) and reload this page.`;
+  return `${fallback} (the server answered with status ${err.response.status}).`;
+}
+
 export const normalizeRole = role => role === 'faculty' ? 'instructor' : role;
 // Every role has its own dashboard address.
 export const roleHome = role => `/${normalizeRole(role) || 'student'}/dashboard`;

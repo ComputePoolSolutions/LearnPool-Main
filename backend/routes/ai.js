@@ -1,5 +1,5 @@
 const express = require('express');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { generate, classify, getApiKey, keyHint } = require('../utils/gemini');
 const { protect } = require('../middleware/auth');
 
 const router = express.Router();
@@ -10,12 +10,14 @@ const router = express.Router();
 router.post('/chat', protect, async (req, res) => {
   const { message, history, context } = req.body;
 
-  if (!process.env.GEMINI_API_KEY) {
+  if (!getApiKey()) {
     return res.status(200).json({ 
       success: true, 
-      reply: "Please add your GEMINI_API_KEY to the backend .env file to use the AI teacher!" 
+      configured: false,
+      reply: "The AI teacher isn't switched on yet. Add GEMINI_API_KEY to the backend .env file (free key: Google AI Studio) and restart the backend." 
     });
   }
+  if (typeof message !== 'string' || !message.trim()) return res.status(400).json({ success: false, message: 'Type a question first.' });
 
   try {
     const lectureTitle = context?.lectureTitle || "General/Not specified";
@@ -44,24 +46,15 @@ Output Format:
 - Brief Example (if needed)
 - 1-line Summary`;
 
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ 
-      model: "gemini-2.5-flash",
-      systemInstruction: systemPrompt
-    });
-
+    // Map the page's chat history to Gemini's format: it must start with a 'user' turn and alternate.
     let geminiHistory = [];
     if (history && Array.isArray(history)) {
-      // Map frontend history to Gemini format
-      let rawHistory = history.map(msg => ({
-        role: msg.isBot ? "model" : "user",
-        parts: [{ text: msg.text }]
-      }));
+      const rawHistory = history
+        .filter(msg => msg && typeof msg.text === 'string' && msg.text.trim())
+        .map(msg => ({ role: msg.isBot ? 'model' : 'user', parts: [{ text: msg.text }] }));
 
-      // Ensure the history starts with a 'user' message
-      while (rawHistory.length > 0 && rawHistory[0].role === 'model') {
-        rawHistory.shift();
-      }
+      // Ensure the history starts with a 'user' message (drops the bot's greeting)
+      while (rawHistory.length > 0 && rawHistory[0].role === 'model') rawHistory.shift();
 
       // Ensure strict alternation between 'user' and 'model'
       let expectedRole = 'user';
@@ -71,34 +64,29 @@ Output Format:
           expectedRole = expectedRole === 'user' ? 'model' : 'user';
         } else if (geminiHistory.length > 0) {
           // Combine consecutive messages of the same role
-          geminiHistory[geminiHistory.length - 1].parts[0].text += "\n\n" + msg.parts[0].text;
+          geminiHistory[geminiHistory.length - 1].parts[0].text += '\n\n' + msg.parts[0].text;
         }
       }
+
+      // The new question is added after the history as a 'user' turn, so the history must end on a 'model' turn.
+      while (geminiHistory.length > 0 && geminiHistory[geminiHistory.length - 1].role === 'user') geminiHistory.pop();
 
       // Keep only the most recent 6 messages to save tokens
       if (geminiHistory.length > 6) {
         geminiHistory = geminiHistory.slice(-6);
-        // If slicing made it start with 'model', remove that first 'model' message
-        if (geminiHistory[0].role === 'model') {
-          geminiHistory.shift();
-        }
+        if (geminiHistory[0].role === 'model') geminiHistory.shift();
       }
     }
 
-    const chat = model.startChat({
-      history: geminiHistory
-    });
-
-    const result = await chat.sendMessage(message);
-    const reply = result.response.text();
-
+    const { text: reply, model } = await generate({ apiKey: getApiKey(), systemInstruction: systemPrompt, history: geminiHistory, message: message.slice(0, 4000) });
+    if (process.env.NODE_ENV !== 'production') console.log(`AI tutor answered using ${model}`);
     res.status(200).json({ success: true, reply });
   } catch (err) {
-    console.error("Gemini API Error:", err);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Sorry, I am having trouble connecting to my brain right now. Please try again later.' 
-    });
+    console.error(`Gemini API Error (key ${keyHint(getApiKey())}):`, err && err.message ? err.message : err, err && err.status ? `(HTTP ${err.status} ${err.apiStatus || ''})` : '');
+    const known = classify(err);
+    if (known && known.code === 'BLOCKED') return res.status(200).json({ success: true, reply: known.message });
+    if (known) return res.status(known.status).json({ success: false, message: known.message });
+    res.status(500).json({ success: false, message: 'The AI teacher ran into a problem. Please try again in a moment.' });
   }
 });
 

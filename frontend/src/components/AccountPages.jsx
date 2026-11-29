@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react';
-import { api, assetUrl, dateLabel, initials, normalizeRole, roleHome } from '../api.js';
+import { api, apiErrorMessage, assetUrl, dateLabel, initials, normalizeRole, roleHome } from '../api.js';
 
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const errorText = (err, fallback) => err.response?.data?.message || fallback;
@@ -64,7 +64,7 @@ export function AuthPage({ onSuccess }) {
       setMessage(data.message || 'Redirecting to your dashboard.');
       onSuccess(data.token, data.user);   // the role in `data.user` comes from the database
     } catch (err) {
-      setError(errorText(err, 'We could not reach LearnPool. Check your connection and try again.'));
+      setError(apiErrorMessage(err, 'We could not sign you in.'));
     } finally { setBusy(false); }
   };
 

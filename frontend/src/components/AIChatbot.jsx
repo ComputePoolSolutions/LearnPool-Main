@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
+import { apiErrorMessage } from '../api.js';
 import { MessageCircle, X, Send, Bot, User, Loader2 } from 'lucide-react';
 
 export default function AIChatbot() {
@@ -39,7 +40,8 @@ export default function AIChatbot() {
       const botMsg = { id: Date.now() + 1, text: res.data.reply || res.data.message, isBot: true };
       setMessages(prev => [...prev, botMsg]);
     } catch (err) {
-      const errorMsg = { id: Date.now() + 1, text: "Sorry, I'm having trouble connecting to my brain right now.", isBot: true };
+      // Say what is actually wrong (server not running, key problem, quota, ...) instead of one vague sentence.
+      const errorMsg = { id: Date.now() + 1, text: apiErrorMessage(err, "Sorry, the AI teacher couldn't answer just now."), isBot: true };
       setMessages(prev => [...prev, errorMsg]);
     } finally {
       setIsTyping(false);

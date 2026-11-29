@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, normalizeRole } from '../api.js';
+import { api, apiErrorMessage, normalizeRole } from '../api.js';
 
 /* ------------------------------------------------------------------ helpers */
 const dmy = value => { if (!value) return '—'; const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
@@ -56,7 +56,7 @@ function StudentCertificates({ setNotice }) {
     try {
       const [a, b] = await Promise.all([api.get('/certificates/my/status'), api.get('/certificates')]);
       setCourses(a.data.data || []); setCerts(b.data.data || []); setError('');
-    } catch (err) { setError(err.response?.data?.message || 'Your certificates could not be loaded.'); }
+    } catch (err) { setError(apiErrorMessage(err, 'Your certificates could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -110,7 +110,7 @@ function ManageCertificates({ role, setNotice }) {
     try {
       const [a, b] = await Promise.all([api.get('/certificates/requests'), api.get('/certificates')]);
       setRequests(a.data.data || []); setCerts(b.data.data || []); setError('');
-    } catch (err) { setError(err.response?.data?.message || 'Certificates could not be loaded.'); }
+    } catch (err) { setError(apiErrorMessage(err, 'Certificates could not be loaded.')); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);

@@ -186,7 +186,7 @@ Only technologies that are actually used are listed.
 | File uploads | `multer` (files kept on the backend's disk) | 2 |
 | PDF generation | **PDFKit** | 0.18 |
 | E-mail | `nodemailer` (optional SMTP) | 8 |
-| AI tutor | `@google/generative-ai` (optional Gemini key) | 0.24 |
+| AI tutor | Google **Gemini API** called directly over HTTPS (`backend/utils/gemini.js`, optional key; no SDK package) | — |
 | Real-time | `socket.io` (server side, live-class chat events) | 4 |
 | Dev tooling | `nodemon`, `eslint` | 3 / 10 |
 
@@ -377,6 +377,19 @@ Open **http://localhost:5173**. The frontend requires port **5173** (`strictPort
 
 > Changes to `backend/.env` are **not** picked up automatically — type `rs` in the nodemon window (or stop and restart) after editing it.
 
+### Running a copy cloned from GitHub
+
+Everything the app needs to *run* is deliberately **not** in the repository. Whoever clones it must:
+
+1. run `npm install` in **both** `backend` and `frontend`;
+2. create `backend/.env` from `backend/.env.example` and set `JWT_SECRET`;
+3. add Firebase credentials: their own `backend/serviceAccountKey.json` (see [step 3](#3-create-the-firebase-project-and-database)) with Firestore created in that project — **never** share a key file through GitHub or chat;
+4. start **both** servers (`npm run dev` in `backend` **and** in `frontend`).
+
+The backend prints a setup check when it starts and tells you exactly what is missing. To confirm it is running, open **http://localhost:5000/api/health** — it should show `"server":"up"` and `"database":"connected"`.
+
+Each person who uses their own Firebase project has their **own separate data**. To let several people use the *same* data, run one backend (on a host, or on one computer) and have the others open that one website instead of running their own.
+
 ### 8) Build the frontend for production
 
 ```bash
@@ -394,6 +407,7 @@ npm run lint           # optional: ESLint
 | `backend` | `npm start` | Start the API with plain Node |
 | `backend` | `npm test` | Offline tests: the Firestore data layer and the credential layer, including a fake Firebase Authentication (no Firebase project needed) |
 | `backend` | `npm run create-admin` | Create an administrator (needs `ADMIN_*` variables) |
+| `backend` | `npm run check-ai` | Test the Gemini key and models and print Google's exact reply (needs `GEMINI_API_KEY`) |
 | `backend` | `npm run backup` | Save every collection to `backend/backups/*.json` |
 | `backend` | `npm run migrate:mongo` | One-time copy from an old MongoDB database (needs `npm install --no-save mongodb`) |
 | `frontend` | `npm run dev` | Start the Vite dev server |
@@ -429,7 +443,8 @@ Copy from [`backend/.env.example`](backend/.env.example). Never commit the real 
 | `DEMO_ALLOW_INSTRUCTORS` | no (on while demo mode is on) | Instructors can use onboarding access (any password) until they set a permanent password. Set `false` to require a real password from instructors |
 | `DEMO_ALLOW_PRIVILEGED_ACCOUNTS` | no (off) | Would also open admin accounts — **keep `false`** |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM` | optional | SMTP for password-reset and notification e-mails (`SMTP_*`, `FROM_*` names also work) |
-| `GEMINI_API_KEY` | optional | Enables the AI tutor chatbot |
+| `GEMINI_API_KEY` | optional | Enables the AI tutor chatbot and AI insights. Free key from [Google AI Studio](https://aistudio.google.com/app/apikey) — new keys start with `AQ.` (older ones `AIza`); both work. Paste it without quotes or spaces |
+| `GEMINI_MODEL` | optional | Comma-separated Gemini model names tried in order (default `gemini-flash-latest,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-2.5-flash`). Change it if Google retires a model |
 | `NODE_ENV` | no | Set `production` when deployed (also disables demo login) |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | only for `create-admin` | Used once to create the first administrator |
 | `MONGO_URI` | only for `migrate:mongo` | Old MongoDB database to copy from |
@@ -638,6 +653,12 @@ firebase deploy --only firestore:rules  # rules only
 | Login says "Incorrect email or password" | Normal when the account does not exist or the password is wrong. For testing set `DEMO_LOGIN_MODE=true`, then type `rs` in the nodemon window. Open `http://localhost:5000/api/auth/config` — it must show `"demoMode":true`. |
 | Demo mode stays `false` | `.env` edits need a restart (`rs`); the line must be exactly `DEMO_LOGIN_MODE=true`; and `NODE_ENV` must not be `production`. |
 | "Please change your initial password" | Expected for admin-created accounts — sign in and choose a new password. |
+| Pages say **"Cannot reach the LearnPool server …"** (or the chatbot says it cannot reach the server) | The browser got no answer from the backend: it is not running, it stopped (check its terminal), or the address is wrong. Start it with `npm run dev` in `backend`, open `http://localhost:5000/api/health`, and if you use another address set `VITE_API_URL` in `frontend/.env`. |
+| The backend stops right after `npm run dev` with a numbered list | That is the setup check: follow the list (usually a missing `JWT_SECRET` or `backend/serviceAccountKey.json`). |
+| AI chatbot: "The AI teacher isn't switched on yet" | Add `GEMINI_API_KEY=your_key` to `backend/.env` (free key from Google AI Studio) and restart the backend (`rs`). |
+| AI chatbot: "Google rejected the AI key" | Run `npm run check-ai` in `backend`: it prints Google's exact reply. Create a fresh key at [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey), paste it as `GEMINI_API_KEY=` (no quotes or spaces), restart the backend. |
+| AI chatbot: "free quota is used up" / "model is not available" | Wait a minute for the quota, or set `GEMINI_MODEL` to a current Gemini model name, then restart the backend. |
+| Backend prints "JWT_SECRET is still a placeholder" | Generate a real one: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` and put it in `backend/.env`. (Everyone is signed out once.) Production refuses to start with a placeholder. |
 | Browser shows a **CORS error** | Set `CLIENT_ORIGIN` in `backend/.env` to the exact frontend address and restart the backend. |
 | Frontend cannot reach the API | Make sure the backend is running on port 5000, or set `VITE_API_URL` (and rebuild for production). |
 | `Port 5173 is already in use` | Vite is set to `strictPort`. Stop the other process using 5173. |

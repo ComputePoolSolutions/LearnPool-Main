@@ -71,7 +71,6 @@ router.get('/files/:id/download', async(req,res,next)=>{
 router.get('/:type', async (req,res,next) => {
  try {
   const {type}=req.params; if(!TYPES.has(type)) return res.status(404).json({success:false,message:'Unknown resource'});
-  if(type==='certificates')return res.status(403).json({success:false,message:'Certificates are issued through the certificate approval process.'});
   const user=req.user, r=role(user); let q={type};
   if(type==='messages') q.$or=[{owner:user._id},{recipients:user._id}];
   else if(type==='notifications'||type==='todos'||type==='sessions') q.owner=user._id;
@@ -88,6 +87,7 @@ router.get('/:type', async (req,res,next) => {
 router.post('/:type', async(req,res,next)=>{
  try {
   const {type}=req.params; if(!TYPES.has(type)) return res.status(404).json({success:false,message:'Unknown resource'});
+  if(type==='certificates')return res.status(403).json({success:false,message:'Certificates are issued through the certificate approval process.'});
   const user=req.user,r=role(user), body=req.body||{};
   if(type==='files')return res.status(400).json({success:false,message:'Use the validated file upload endpoint.'});
   if(['audit-logs','notifications','system-settings'].includes(type)&&r!=='admin') return res.status(403).json({success:false,message:'Not authorized'});
