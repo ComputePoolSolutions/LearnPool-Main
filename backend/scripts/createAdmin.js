@@ -1,5 +1,4 @@
-const dotenv = require('dotenv');
-dotenv.config();
+require('../config/env');   // reads the single root .env
 const db = require('../db');
 const User = require('../models/User');
 const credentials = require('../utils/credentials');
@@ -7,7 +6,7 @@ const credentials = require('../utils/credentials');
 async function main() {
   const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
   if (!ADMIN_NAME || !ADMIN_EMAIL || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12) {
-    throw new Error('Set ADMIN_NAME, ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters.');
+    throw new Error('Set ADMIN_NAME, ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters (temporarily, in the root .env or in the terminal).');
   }
   await db.connect();
   const email = ADMIN_EMAIL.trim().toLowerCase();

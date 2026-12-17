@@ -8,6 +8,7 @@ import {
 } from 'recharts';
 import { AnalyticsCard, TopicList, AIInsightsCard } from '../components/analytics/AnalyticsComponents';
 import { Loader2, TrendingUp, BookOpen, Award } from 'lucide-react';
+import { API_BASE } from '../api.js';
 
 const StudentAnalytics = () => {
   const { user } = useContext(AuthContext);
@@ -21,8 +22,8 @@ const StudentAnalytics = () => {
       setLoading(true);
       try {
         const url = courseId 
-          ? `http://localhost:5000/api/analytics/student/${user._id}/${courseId}`
-          : `http://localhost:5000/api/analytics/student/${user._id}`;
+          ? `${API_BASE}/analytics/student/${user._id}/${courseId}`
+          : `${API_BASE}/analytics/student/${user._id}`;
         const res = await axios.get(url);
         setData(res.data.data);
       } catch (err) {

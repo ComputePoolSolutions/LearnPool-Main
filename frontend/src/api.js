@@ -1,7 +1,10 @@
 import axios from 'axios';
 
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-export const API_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
+// Set VITE_API_URL in the root .env (see .env.example). The default is the local backend.
+export const API_BASE = String(import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+export const API_ORIGIN = API_BASE.replace(/\/api$/, '');
+// Live classes use the same server as the API (Socket.IO). VITE_SOCKET_URL is only needed if it lives elsewhere.
+export const SOCKET_URL = String(import.meta.env.VITE_SOCKET_URL || API_ORIGIN).replace(/\/+$/, '');
 
 export const api = axios.create({ baseURL: API_BASE });
 api.interceptors.request.use(config => { const token = localStorage.getItem('learnpool.token'); if (token) config.headers.Authorization = `Bearer ${token}`; return config; });

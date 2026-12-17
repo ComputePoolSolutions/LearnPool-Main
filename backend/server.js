@@ -1,7 +1,8 @@
+// Load the single root .env FIRST (see config/env.js).
+const envInfo = require('./config/env').info;
 const express = require('express');
 const http = require('http');
 const db = require('./db');
-const dotenv = require('dotenv');
 const cors = require('cors');
 const { Server } = require('socket.io');
 const path = require('path');
@@ -10,25 +11,22 @@ const jwt = require('jsonwebtoken');
 const User = require('./models/User');
 const LiveSession = require('./models/LiveSession');
 
-// Always read backend/.env (whatever folder the server is started from), and let it OVERRIDE any older
-// GEMINI_API_KEY already stored in the terminal/system environment (the usual reason a new key "does nothing").
-dotenv.config({ path: path.join(__dirname, '.env'), override: true, quiet: true });
+envInfo.warnings.forEach(w => console.warn('⚠ ' + w));
 {
   const { getApiKey, keyHint } = require('./utils/gemini');
   console.log(`AI tutor key: ${getApiKey() ? keyHint(getApiKey()) : 'not set'}`);
 }
 
 // Ensure uploads folder exists
-if (!fs.existsSync('uploads')) {
-  fs.mkdirSync('uploads');
-}
+const uploadsDir = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 const app = express();
 const server = http.createServer(app);
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(x => x.trim());
-// While developing (no CLIENT_ORIGIN set, not production) any localhost / 127.0.0.1 address may call the API,
-// so opening the site as http://127.0.0.1:5173 does not silently break every request.
-const isDevOrigin = origin => !process.env.CLIENT_ORIGIN && process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '');
+// While developing (NODE_ENV is not production) any localhost / 127.0.0.1 address may call the API, so opening the
+// site as http://127.0.0.1:5173 instead of http://localhost:5173 does not silently break every request (CORS).
+const isDevOrigin = origin => process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '');
 const corsOrigin = (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin) || isDevOrigin(origin));
 const io = new Server(server, {
   cors: {
@@ -59,7 +57,7 @@ io.use(async (socket, next) => {
 // Answers even when the database is not connected, so people can tell "server is down" from "database problem".
 app.get('/api/health', (req, res) => {
   const credentials = require('./utils/credentials');
-  res.json({ success: true, server: 'up', database: db.connection.readyState === 1 ? 'connected' : 'not connected', authProvider: credentials.providerName(), demoMode: require('./utils/demo').demoEnabled(), aiTutor: !!process.env.GEMINI_API_KEY, aiKey: require('./utils/gemini').keyHint(require('./utils/gemini').getApiKey()) });
+  res.json({ success: true, server: 'up', database: db.connection.readyState === 1 ? 'connected' : 'not connected', authProvider: credentials.providerName(), demoMode: require('./utils/demo').demoEnabled(), aiTutor: !!require('./utils/gemini').getApiKey(), aiKey: require('./utils/gemini').keyHint(require('./utils/gemini').getApiKey()) });
 });
 
 // Refuse API work until Firestore is reachable.
@@ -129,15 +127,22 @@ async function startServer() {
     if (check.problems.length) process.exit(1);
     await db.connect();
     console.log('Firestore connected');
+    server.on('error', error => {
+      if (error.code === 'EADDRINUSE') console.error(`✖ Port ${PORT} is already in use (another copy of the backend is probably still running). Close it, or change PORT in the root .env and VITE_API_URL to match.`);
+      else console.error('Server error:', error.message);
+      process.exit(1);
+    });
     server.listen(PORT, () => console.log('Server running on port ' + PORT));
   } catch (error) {
     const friendly = require('./utils/describeError').describeError(error);
     console.error('Firestore connection error:', error.message);
     if (friendly) console.error('→ ' + friendly.message);
-    else if (/Project Id|credential/i.test(error.message)) console.error('→ No usable Firebase credentials. Save your service-account key as backend/serviceAccountKey.json (see README.md).');
+    else if (/Timed out/i.test(error.message)) console.error('→ Firestore did not answer in time. Check your internet connection, and that Firestore Database is created for this Firebase project (Firebase console → Build → Firestore Database).');
+    else if (/Project Id|credential/i.test(error.message)) console.error('→ No usable Firebase credentials. Save your service-account key as serviceAccountKey.json in the project root (or backend/), see README.md.');
     process.exit(1);
   }
 }
 
-startServer();
-
+// Exported so the end-to-end test (test/e2e.js) can run the real app without opening Firestore.
+module.exports = { app, server, io };
+if (require.main === module) startServer();

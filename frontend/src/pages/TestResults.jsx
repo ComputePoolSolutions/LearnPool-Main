@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { ArrowLeft, CheckCircle, XCircle, AlertCircle, ShieldAlert, Trash2 } from 'lucide-react';
+import { API_BASE } from '../api.js';
 
 const Loader2 = ({ className }) => (
   <div className={`animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite] ${className}`} role="status"></div>
@@ -23,8 +24,8 @@ export default function TestResults() {
     const fetchData = async () => {
       try {
         const [resResults, resTest] = await Promise.all([
-            axios.get(`http://localhost:5000/api/tests/${testId}/all-results`),
-            axios.get(`http://localhost:5000/api/tests/${testId}`)
+            axios.get(`${API_BASE}/tests/${testId}/all-results`),
+            axios.get(`${API_BASE}/tests/${testId}`)
         ]);
         setResults(resResults.data.data);
         setIsPublished(resTest.data.data.resultsPublished);
@@ -43,7 +44,7 @@ export default function TestResults() {
     if (!window.confirm("Publish results and notify all students via email?")) return;
     setIsPublishing(true);
     try {
-      await axios.put(`http://localhost:5000/api/tests/${testId}/publish`);
+      await axios.put(`${API_BASE}/tests/${testId}/publish`);
       toast.success('Results published and emails sent!');
       setIsPublished(true);
     } catch (err) {
@@ -56,7 +57,7 @@ export default function TestResults() {
   const handleDeleteAttempt = async (resultId) => {
     if (!window.confirm("Are you sure? This will delete the student's attempt and allow them to retake the test.")) return;
     try {
-      await axios.delete(`http://localhost:5000/api/tests/results/${resultId}`);
+      await axios.delete(`${API_BASE}/tests/results/${resultId}`);
       toast.success('Attempt record deleted. Student can now retake.');
       setResults(prev => prev.filter(r => r._id !== resultId));
     } catch (err) {

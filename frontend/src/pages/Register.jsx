@@ -4,6 +4,7 @@ import axios from 'axios';
 import { AuthContext } from '../contexts/AuthContext';
 import { UserPlus, ShieldCheck, GraduationCap, ChevronDown, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE, API_ORIGIN } from '../api.js';
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -17,7 +18,7 @@ export default function Register() {
   useEffect(() => {
     const fetchTeachers = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/users/teachers');
+        const res = await axios.get(`${API_BASE}/users/teachers`);
         setTeachers(res.data.data);
       } catch (err) {
         console.error("Failed to load teachers");
@@ -137,7 +138,7 @@ export default function Register() {
                       className="flex items-center p-2 hover:bg-indigo-50 rounded-lg cursor-pointer transition"
                     >
                       <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs mr-3 overflow-hidden">
-                        {t.profilePicture ? <img src={`http://localhost:5000${t.profilePicture}`} alt="" className="w-full h-full object-cover" /> : t.name.charAt(0)}
+                        {t.profilePicture ? <img src={`${API_ORIGIN}${t.profilePicture}`} alt="" className="w-full h-full object-cover" /> : t.name.charAt(0)}
                       </div>
                       <div className="flex-grow">
                         <p className="text-sm font-bold text-gray-800 leading-none">{t.name}</p>

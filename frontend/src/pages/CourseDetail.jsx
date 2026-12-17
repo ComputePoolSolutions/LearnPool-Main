@@ -9,6 +9,7 @@ import {
     Users, Layout, ListChecks, BarChart3, Clock, PlayCircle, Award
 } from 'lucide-react';
 import DiscussionForum from '../components/DiscussionForum';
+import { API_BASE, API_ORIGIN } from '../api.js';
 
 export default function CourseDetail() {
   const { id } = useParams();
@@ -22,7 +23,7 @@ export default function CourseDetail() {
 
   const fetchCourse = async () => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/courses/${id}`);
+      const res = await axios.get(`${API_BASE}/courses/${id}`);
       setCourse(res.data.data);
       setProgress(res.data.progress || 0);
       setCompletedLectures(res.data.completedLectures || []);
@@ -47,7 +48,7 @@ export default function CourseDetail() {
     const title = window.prompt("Enter Module Title:");
     if (!title) return;
     try {
-      await axios.post(`http://localhost:5000/api/modules/${course._id}`, { title });
+      await axios.post(`${API_BASE}/modules/${course._id}`, { title });
       toast.success('Module added');
       fetchCourse();
     } catch (err) {
@@ -59,7 +60,7 @@ export default function CourseDetail() {
     const title = window.prompt("Enter Topic Title:");
     if (!title) return;
     try {
-      await axios.post(`http://localhost:5000/api/modules/${moduleId}/topics`, { title });
+      await axios.post(`${API_BASE}/modules/${moduleId}/topics`, { title });
       toast.success('Topic added');
       fetchCourse();
     } catch (err) {
@@ -71,7 +72,7 @@ export default function CourseDetail() {
     const topic = window.prompt("Enter Live Session Topic:");
     if (!topic) return;
     try {
-      await axios.post(`http://localhost:5000/api/modules/${moduleId}/live`, { topic });
+      await axios.post(`${API_BASE}/modules/${moduleId}/live`, { topic });
       toast.success('Live session started');
       fetchCourse();
     } catch (err) {
@@ -85,7 +86,7 @@ export default function CourseDetail() {
 
   const handlePrintPDF = async (testId) => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/tests/${testId}`);
+      const res = await axios.get(`${API_BASE}/tests/${testId}`);
       const test = res.data.data;
       const printWindow = window.open('', '_blank');
       printWindow.document.write(`
@@ -110,8 +111,8 @@ export default function CourseDetail() {
 
     try {
       const url = isModule 
-        ? `http://localhost:5000/api/modules/${targetId}/lectures`
-        : `http://localhost:5000/api/modules/topics/${targetId}/lectures`;
+        ? `${API_BASE}/modules/${targetId}/lectures`
+        : `${API_BASE}/modules/topics/${targetId}/lectures`;
         
       await axios.post(url, formData);
       toast.success('Lecture uploaded');
@@ -124,7 +125,7 @@ export default function CourseDetail() {
   const handleMarkCompleted = async (lectureId) => {
     if (user?.role !== 'student') return;
     try {
-      await axios.post(`http://localhost:5000/api/progress/lecture/${lectureId}`);
+      await axios.post(`${API_BASE}/progress/lecture/${lectureId}`);
       if (!completedLectures.includes(lectureId)) {
           setCompletedLectures([...completedLectures, lectureId]);
           // Re-calculate progress locally or re-fetch
@@ -175,7 +176,7 @@ export default function CourseDetail() {
             <div className="flex items-center justify-between p-4 bg-indigo-50 rounded-xl border border-indigo-100">
                 <div className="flex items-center space-x-3">
                     {course.faculty?.profilePicture ? (
-                        <img src={`http://localhost:5000${course.faculty.profilePicture}`} alt="" className="w-10 h-10 rounded-full border-2 border-white shadow-sm" />
+                        <img src={`${API_ORIGIN}${course.faculty.profilePicture}`} alt="" className="w-10 h-10 rounded-full border-2 border-white shadow-sm" />
                     ) : (
                         <div className="w-10 h-10 rounded-full bg-indigo-200 flex items-center justify-center border-2 border-white shadow-sm">
                             <Users className="w-6 h-6 text-indigo-500" />
@@ -256,7 +257,7 @@ export default function CourseDetail() {
                                                 <div className="flex items-center space-x-3">
                                                     {lec.fileType?.includes('video') ? <PlayCircle className="w-4 h-4 text-indigo-400" /> : <FileText className="w-4 h-4 text-blue-400" />}
                                                     <a 
-                                                        href={`http://localhost:5000${lec.fileUrl}`} 
+                                                        href={`${API_ORIGIN}${lec.fileUrl}`} 
                                                         target="_blank" 
                                                         rel="noreferrer" 
                                                         onClick={() => handleMarkCompleted(lec._id)}
@@ -283,7 +284,7 @@ export default function CourseDetail() {
                                             <div key={lec._id} className="flex items-center justify-between group">
                                                 <div className="flex items-center space-x-3">
                                                     {lec.fileType?.includes('video') ? <PlayCircle className="w-4 h-4 text-indigo-400" /> : <FileText className="w-4 h-4 text-blue-400" />}
-                                                    <a href={`http://localhost:5000${lec.fileUrl}`} target="_blank" rel="noreferrer" onClick={() => handleMarkCompleted(lec._id)} className={`text-sm font-medium transition ${isCompleted(lec._id) ? 'text-gray-400 line-through' : 'text-gray-600 hover:text-indigo-600'}`}>
+                                                    <a href={`${API_ORIGIN}${lec.fileUrl}`} target="_blank" rel="noreferrer" onClick={() => handleMarkCompleted(lec._id)} className={`text-sm font-medium transition ${isCompleted(lec._id) ? 'text-gray-400 line-through' : 'text-gray-600 hover:text-indigo-600'}`}>
                                                         {lec.title}
                                                     </a>
                                                 </div>

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { Plus, Trash2, Save, ArrowLeft } from 'lucide-react';
+import { API_BASE } from '../api.js';
 
 export default function TestCreate() {
   const { moduleId } = useParams();
@@ -50,7 +51,7 @@ export default function TestCreate() {
     }
 
     try {
-      await axios.post(`http://localhost:5000/api/tests/${moduleId}`, {
+      await axios.post(`${API_BASE}/tests/${moduleId}`, {
         title, duration, negativeMarking, shuffleQuestions, isAdaptive, questions
       });
       toast.success('Test created successfully!');

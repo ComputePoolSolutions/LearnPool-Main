@@ -4,6 +4,7 @@ import io from 'socket.io-client';
 import toast from 'react-hot-toast';
 import { AuthContext } from '../contexts/AuthContext';
 import { Send, Users, Video, VideoOff, Mic, MicOff, Camera } from 'lucide-react';
+import { SOCKET_URL } from '../api.js';
 
 let socket;
 
@@ -21,7 +22,7 @@ export default function LiveClass() {
   const videoRef = useRef(null);
 
   useEffect(() => {
-    socket = io('http://localhost:5000');
+    socket = io(SOCKET_URL);
 
     socket.emit('join-live', roomId);
 

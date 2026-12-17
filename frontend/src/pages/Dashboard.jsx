@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { Book, Users, ClipboardList, Trash2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../api.js';
 
 export default function Dashboard() {
   const { user } = useContext(AuthContext);
@@ -15,7 +16,7 @@ export default function Dashboard() {
   const handleCreateCourse = async (e) => {
     e.preventDefault();
     try {
-      const res = await axios.post('http://localhost:5000/api/courses', courseData);
+      const res = await axios.post(`${API_BASE}/courses`, courseData);
       toast.success('Course created successfully');
       setShowCreateCourse(false);
       setCourseData({ title: '', description: '' });
@@ -27,7 +28,7 @@ export default function Dashboard() {
 
   const fetchUsers = async () => {
     try {
-      const res = await axios.get('http://localhost:5000/api/users');
+      const res = await axios.get(`${API_BASE}/users`);
       setAllUsers(res.data.data);
     } catch (err) {
       toast.error('Failed to fetch users');
@@ -36,7 +37,7 @@ export default function Dashboard() {
 
   const handleApproveFaculty = async (id) => {
     try {
-      await axios.put(`http://localhost:5000/api/users/${id}/approve`);
+      await axios.put(`${API_BASE}/users/${id}/approve`);
       toast.success('Faculty approved successfully');
       fetchUsers();
     } catch (err) {
@@ -47,11 +48,11 @@ export default function Dashboard() {
   const handleDeleteUser = async (id) => {
     if (!window.confirm("Are you sure you want to delete this user? This action cannot be undone.")) return;
     try {
-      await axios.delete(`http://localhost:5000/api/users/${id}`);
+      await axios.delete(`${API_BASE}/users/${id}`);
       toast.success('User deleted successfully');
       fetchUsers();
       // Update stats as well
-      axios.get('http://localhost:5000/api/users/stats').then(res => setStats(res.data.data)).catch(console.error);
+      axios.get(`${API_BASE}/users/stats`).then(res => setStats(res.data.data)).catch(console.error);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete user');
     }
@@ -59,7 +60,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (user?.role === 'admin') {
-      axios.get('http://localhost:5000/api/users/stats').then(res => setStats(res.data.data)).catch(console.error);
+      axios.get(`${API_BASE}/users/stats`).then(res => setStats(res.data.data)).catch(console.error);
       fetchUsers();
     }
   }, [user]);

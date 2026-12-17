@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Sparkles, Loader2 } from 'lucide-react';
+import { API_BASE } from '../../api.js';
 
 export const AIInsightsCard = ({ type, data }) => {
   const [insights, setInsights] = useState('');
@@ -9,7 +10,7 @@ export const AIInsightsCard = ({ type, data }) => {
   const generateInsights = async () => {
     setLoading(true);
     try {
-      const res = await axios.post('http://localhost:5000/api/analytics/ai-insights', { type, data });
+      const res = await axios.post(`${API_BASE}/analytics/ai-insights`, { type, data });
       setInsights(res.data.insights);
     } catch (err) {
       console.error(err);

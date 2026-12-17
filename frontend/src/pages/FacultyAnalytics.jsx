@@ -7,6 +7,7 @@ import {
 } from 'recharts';
 import { AnalyticsCard, TopicList, AIInsightsCard } from '../components/analytics/AnalyticsComponents';
 import { Loader2, Users, Target, Activity } from 'lucide-react';
+import { API_BASE } from '../api.js';
 
 const FacultyAnalytics = () => {
   const { courseId } = useParams();
@@ -16,7 +17,7 @@ const FacultyAnalytics = () => {
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/analytics/faculty/${courseId}`);
+        const res = await axios.get(`${API_BASE}/analytics/faculty/${courseId}`);
         setData(res.data.data);
       } catch (err) {
         console.error(err);

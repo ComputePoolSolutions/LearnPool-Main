@@ -15,16 +15,19 @@ const path = require('path');
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 function loadServiceAccount() {
+  const unquote = v => String(v || '').trim().replace(/^["']|["']$/g, '');
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (raw) {
-    const text = raw.trim().startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8');
-    return JSON.parse(text);
+  if (raw && raw.trim()) {
+    const text = raw.trim().startsWith('{') ? raw : Buffer.from(raw.trim(), 'base64').toString('utf8');
+    try { return JSON.parse(text); } catch { throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON in the root .env is not valid JSON. Paste the whole key file on one line, or use FIREBASE_SERVICE_ACCOUNT_PATH instead.'); }
   }
-  const file = process.env.FIREBASE_SERVICE_ACCOUNT_PATH || path.join(__dirname, '..', 'serviceAccountKey.json');
-  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const file = require('../config/env').serviceAccountFile();
+  if (file) {
+    try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`The Firebase key file ${file} is not valid JSON. Download a fresh one: Firebase console -> Project settings -> Service accounts -> Generate new private key.`); }
+  }
   const { FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY } = process.env;
   if (FIREBASE_PROJECT_ID && FIREBASE_CLIENT_EMAIL && FIREBASE_PRIVATE_KEY) {
-    return { project_id: FIREBASE_PROJECT_ID, client_email: FIREBASE_CLIENT_EMAIL, private_key: FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n') };
+    return { project_id: unquote(FIREBASE_PROJECT_ID), client_email: unquote(FIREBASE_CLIENT_EMAIL), private_key: unquote(FIREBASE_PRIVATE_KEY).replace(/\\n/g, '\n') };
   }
   return null;
 }

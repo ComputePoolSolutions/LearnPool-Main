@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { AuthContext } from '../contexts/AuthContext';
 
 import { Mail } from 'lucide-react';
+import { API_BASE } from '../api.js';
 
 const VerifyEmail = () => {
   const [otp, setOtp] = useState('');
@@ -44,7 +45,7 @@ const VerifyEmail = () => {
     
     setLoading(true);
     try {
-      await axios.post('http://localhost:5000/api/auth/verify-email', { otpCode: otp });
+      await axios.post(`${API_BASE}/auth/verify-email`, { otpCode: otp });
       toast.success('Email Verified Successfully');
       await fetchUser(); // Updates the user context, triggers redirect to dashboard
     } catch (error) {
@@ -59,7 +60,7 @@ const VerifyEmail = () => {
     
     setResending(true);
     try {
-      await axios.post('http://localhost:5000/api/auth/resend-otp');
+      await axios.post(`${API_BASE}/auth/resend-otp`);
       toast.success('OTP sent successfully');
       setTimeLeft(300); // Reset 5 min timer
       setCooldown(30);  // 30 sec cooldown

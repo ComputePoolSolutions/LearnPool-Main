@@ -9,7 +9,7 @@
  * so every reference keeps pointing at the right document). Re-running overwrites
  * documents with the same id, so it is safe to repeat.
  */
-require('dotenv').config();
+require('../config/env');   // reads the single root .env
 const { create } = require('../db/firestoreStore');
 
 const COLLECTIONS = ['users', 'courses', 'modules', 'lectures', 'livesessions', 'topics', 'tests', 'results', 'progresses', 'discussions', 'lmsitems'];

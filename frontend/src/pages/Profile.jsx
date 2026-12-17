@@ -3,6 +3,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { AuthContext } from '../contexts/AuthContext';
 import { User, Mail, Phone, Camera, Lock, Save, X, BookOpen, Award } from 'lucide-react';
+import { API_BASE, API_ORIGIN } from '../api.js';
 
 export default function Profile() {
   const { user, setUser } = useContext(AuthContext);
@@ -32,7 +33,7 @@ export default function Profile() {
         interests: user.interests?.join(', ') || ''
       });
       if (user.profilePicture) {
-        setPreview(`http://localhost:5000${user.profilePicture}`);
+        setPreview(`${API_ORIGIN}${user.profilePicture}`);
       }
     }
   }, [user]);
@@ -64,7 +65,7 @@ export default function Profile() {
     });
 
     try {
-      const res = await axios.put('http://localhost:5000/api/users/profile', data, {
+      const res = await axios.put(`${API_BASE}/users/profile`, data, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       toast.success('Profile updated successfully');

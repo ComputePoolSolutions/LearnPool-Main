@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { MessageSquare, Send, Heart, Reply, UserCircle } from 'lucide-react';
+import { API_BASE } from '../api.js';
 
 export default function DiscussionForum({ courseId }) {
   const user = JSON.parse(localStorage.getItem('learnpool.user') || '{}');
-  const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const apiBase = API_BASE;
   const authConfig = { headers: { Authorization: `Bearer ${localStorage.getItem('learnpool.token') || ''}` } };
   const [discussions, setDiscussions] = useState([]);
   const [newQuestion, setNewQuestion] = useState('');

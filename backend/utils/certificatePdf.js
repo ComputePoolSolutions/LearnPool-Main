@@ -66,8 +66,10 @@ function draw(doc, c) {
 
   doc.lineWidth(2.5).circle(mid, 452, 38).fillAndStroke(GREEN_LIGHT, GREEN);
   doc.lineWidth(0.8).circle(mid, 452, 31).stroke(GOLD);
-  doc.fillColor(GREEN).font('Helvetica-Bold').fontSize(9).text('LEARNPOOL', mid - 30, 436, { width: 60, align: 'center', characterSpacing: 1 });
-  doc.fillColor(GREEN).font('Helvetica-Bold').fontSize(16).text('VERIFIED', mid - 30, 449, { width: 60, align: 'center' });
+  // Seal text is sized to fit inside the inner ring (it used to wrap as "VERIFI / ED" and clip "LEARNPOOL").
+  const sealTop = fit(doc, 'LEARNPOOL', 'Helvetica-Bold', 8, 5, 52), sealMain = fit(doc, 'VERIFIED', 'Helvetica-Bold', 13, 8, 52);
+  doc.fillColor(GREEN).font('Helvetica-Bold').fontSize(sealTop).text('LEARNPOOL', mid - 35, 439, { width: 70, align: 'center', lineBreak: false });
+  doc.fillColor(GREEN).font('Helvetica-Bold').fontSize(sealMain).text('VERIFIED', mid - 35, 451, { width: 70, align: 'center', lineBreak: false });
 
   doc.lineWidth(0.8).moveTo(W - 290, lineY).lineTo(W - 90, lineY).stroke(INK);
   doc.fillColor(INK).font('Times-Roman').fontSize(16).text(longDate(c.issuedAt), W - 290, lineY - 25, { width: 200, align: 'center' });

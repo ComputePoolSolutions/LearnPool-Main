@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
-import { apiErrorMessage } from '../api.js';
+import { apiErrorMessage, API_BASE } from '../api.js';
 import { MessageCircle, X, Send, Bot, User, Loader2 } from 'lucide-react';
 
 export default function AIChatbot() {
@@ -11,7 +11,7 @@ export default function AIChatbot() {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
-  const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const apiBase = API_BASE;
   const authConfig = { headers: { Authorization: `Bearer ${localStorage.getItem('learnpool.token') || ''}` } };
 
   const scrollToBottom = () => {

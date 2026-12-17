@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import { BookOpen, LogOut, User as UserIcon } from 'lucide-react';
+import { API_ORIGIN } from '../api.js';
 
 export default function Navbar() {
   const { user, logout } = useContext(AuthContext);
@@ -31,7 +32,7 @@ export default function Navbar() {
                 <div className="flex items-center space-x-2 border-l pl-4 ml-2">
                   <Link to="/profile" className="flex items-center space-x-2">
                     {user.profilePicture ? (
-                        <img src={`http://localhost:5000${user.profilePicture}`} alt="Avatar" className="h-8 w-8 rounded-full object-cover border" />
+                        <img src={`${API_ORIGIN}${user.profilePicture}`} alt="Avatar" className="h-8 w-8 rounded-full object-cover border" />
                     ) : (
                         <UserIcon className="h-5 w-5 text-gray-500" />
                     )}

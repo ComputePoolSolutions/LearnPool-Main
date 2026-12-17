@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { BookOpen } from 'lucide-react';
+import { API_BASE } from '../api.js';
 
 export default function Courses() {
   const [courses, setCourses] = useState([]);
@@ -16,7 +17,7 @@ export default function Courses() {
 
   const fetchCourses = async () => {
     try {
-      const res = await axios.get('http://localhost:5000/api/courses');
+      const res = await axios.get(`${API_BASE}/courses`);
       setCourses(res.data.data);
     } catch (err) {
       toast.error('Failed to load courses');
@@ -27,7 +28,7 @@ export default function Courses() {
 
   const handleEnroll = async (courseId) => {
     try {
-      await axios.post(`http://localhost:5000/api/courses/${courseId}/enroll`);
+      await axios.post(`${API_BASE}/courses/${courseId}/enroll`);
       toast.success('Successfully enrolled!');
       fetchUser(); // update context to show enrolled course in dashboard
     } catch (err) {

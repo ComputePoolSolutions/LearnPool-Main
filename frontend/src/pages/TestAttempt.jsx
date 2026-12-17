@@ -7,6 +7,7 @@ import {
   CheckCircle, AlertCircle, Clock, XCircle, ArrowRight, 
   ChevronRight, ChevronLeft, ShieldAlert, Zap, Maximize
 } from 'lucide-react';
+import { API_BASE } from '../api.js';
 
 const Loader2 = ({ className }) => (
   <div className={`animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite] ${className}`} role="status"></div>
@@ -45,7 +46,7 @@ export default function TestAttempt() {
   useEffect(() => {
     const fetchTest = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/tests/${id}`);
+        const res = await axios.get(`${API_BASE}/tests/${id}`);
         const testData = res.data.data;
         setTest(testData);
 
@@ -58,7 +59,7 @@ export default function TestAttempt() {
         setAnswers(new Array(processedQs.length).fill(null));
 
         try {
-          const resResult = await axios.get(`http://localhost:5000/api/tests/${id}/result`);
+          const resResult = await axios.get(`${API_BASE}/tests/${id}/result`);
           if (resResult.data.data) {
             setResult(resResult.data.data);
           }
@@ -210,7 +211,7 @@ export default function TestAttempt() {
     });
 
     try {
-      const res = await axios.post(`http://localhost:5000/api/tests/${id}/attempt`, { 
+      const res = await axios.post(`${API_BASE}/tests/${id}/attempt`, { 
         answers: finalAnswers,
         malpracticeLogs: finalLogs || malpracticeLogs,
         violationCount: finalViolationCount !== undefined ? finalViolationCount : warningCount

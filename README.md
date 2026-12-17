@@ -210,7 +210,7 @@ flowchart LR
 | Piece | How it works |
 |---|---|
 | **Firebase project** | You create a Firebase project and enable **Cloud Firestore** (Native mode). |
-| **Credentials** | The backend authenticates to Firestore with a **service-account key** (`backend/serviceAccountKey.json`, or `FIREBASE_SERVICE_ACCOUNT_JSON`, or three `FIREBASE_*` variables). The key never reaches the browser. |
+| **Credentials** | The backend authenticates to Firestore with a **service-account key** (`serviceAccountKey.json` (project root; `backend/serviceAccountKey.json` also still works), or `FIREBASE_SERVICE_ACCOUNT_JSON`, or three `FIREBASE_*` variables). The key never reaches the browser. |
 | **Data layer** | `backend/db/` is a small Mongoose-style layer (schemas, `find`, `populate`, `save`, …) on top of Firestore, so the routes read like ordinary model code. See [Database structure](#8-database-structure). |
 | **Security rules** | `firestore.rules` denies **all** direct client access. This is safe because only the backend (Admin SDK, which bypasses rules) talks to Firestore. |
 | **Authentication** | LearnPool JWT sessions. Passwords are **set** with the Admin SDK and **checked** by Firebase Authentication's own sign-in (using `FIREBASE_WEB_API_KEY`); the Firebase user id equals the Firestore user document id. Without a web API key LearnPool falls back to bcrypt hashes in Firestore. Roles always come from Firestore. |
@@ -226,12 +226,14 @@ Request flow: the React app calls the Express API with `Authorization: Bearer <t
 ```text
 LearnPool-MERN/
 ├── README.md                    ← this file
+├── .env.example                 ← THE settings template (copy to .env): backend + VITE_ values
+├── package.json · scripts/      ← root helpers: npm run setup-env, install:all, dev:backend, dev:frontend
 ├── firestore.rules              ← deny-all rules for direct client access
 ├── .gitignore
 ├── backend/                     ← Express API + Firestore data layer
 │   ├── server.js                ← app entry: CORS, routes, uploads, Socket.IO, Firestore connect
 │   ├── package.json
-│   ├── .env.example             ← backend settings template
+│   ├── config/env.js            ← loads the ONE root .env (overrides stale terminal values)
 │   ├── db/                      ← Firestore data layer (Mongoose-style API)
 │   │   ├── index.js             ← models, queries, populate, locks, connection
 │   │   ├── firestoreStore.js    ← the only file that talks to firebase-admin
@@ -253,7 +255,6 @@ LearnPool-MERN/
 │   └── test/                    ← smoke.js (offline data-layer test) + memoryStore.js
 ├── frontend/                    ← React app (the maintained UI)
 │   ├── index.html · vite.config.js · eslint.config.js · package.json
-│   ├── .env.example             ← VITE_API_URL
 │   └── src/
 │       ├── main.jsx             ← entry
 │       ├── App.jsx              ← routes, dashboards, courses, assignments, reports, …
@@ -270,7 +271,7 @@ LearnPool-MERN/
 ├── package-lock.json · patch-final.mjs · snippet.cjs   ← leftover helper files from earlier development
 ```
 
-Generated at run time and ignored by Git: `node_modules/`, `backend/.env`, `backend/serviceAccountKey.json`, `backend/uploads/`, `backend/storage/`, `backend/backups/`, `frontend/dist/`.
+Generated at run time and ignored by Git: `node_modules/`, the root `.env`, `serviceAccountKey.json` (project root; `backend/serviceAccountKey.json` also still works), `backend/uploads/`, `backend/storage/`, `backend/backups/`, `frontend/dist/`.
 
 ---
 
@@ -308,7 +309,7 @@ npm install
 2. In the sidebar open **Firestore Database** (under *Databases and storage* / *Build*) → **Create database**.
    - Choose **Standard edition**, database ID **`(default)`**, **Native mode**, and a location near you (it cannot be changed later).
    - **Production mode** is fine — the backend uses admin access and `firestore.rules` denies direct client access.
-3. Open **Project settings → Service accounts → Generate new private key** and save the downloaded file as **`backend/serviceAccountKey.json`**. This file is a secret — never commit or share it (it is already in `.gitignore`).
+3. Open **Project settings → Service accounts → Generate new private key** and save the downloaded file as **`serviceAccountKey.json` (project root; `backend/serviceAccountKey.json` also still works)**. This file is a secret — never commit or share it (it is already in `.gitignore`).
 
 > You do **not** need to register a web app or enable Storage or Hosting — LearnPool does not use them.
 
@@ -317,22 +318,22 @@ npm install
 This is what stores permanent passwords. Without it LearnPool still works, but passwords are kept as bcrypt hashes in Firestore.
 
 1. In the Firebase console open **Authentication → Get started → Sign-in method** and enable **Email/Password**.
-2. Open **Project settings → General** and copy the **Web API Key**. Put it in `backend/.env` as `FIREBASE_WEB_API_KEY=...` (see [Environment variables](#7-environment-variables)).
+2. Open **Project settings → General** and copy the **Web API Key**. Put it in the root `.env` as `FIREBASE_WEB_API_KEY=...` (see [Environment variables](#7-environment-variables)).
 3. Recommended: in **Authentication → Settings → User actions** turn **off** "Enable create (sign-up)" so nobody can register Firebase accounts directly — LearnPool creates them itself on the backend.
 4. Recommended: in Google Cloud **APIs & Services → Credentials**, restrict that API key to the *Identity Toolkit API*.
 5. Restart the backend. `GET http://localhost:5000/api/auth/config` should now show `"authProvider":"firebase"`.
 
 ### 4) Configure the environment
 
+LearnPool has **one** settings file: **`.env` in the project root** (next to `package.json`). The backend reads all of it; the website (Vite) reads only the variables that start with `VITE_`, so no secret can reach the browser.
+
 ```bash
 # from the project root
-cd backend
-cp .env.example .env          # Windows PowerShell: copy .env.example .env
+npm run setup-env             # creates .env from .env.example and generates a strong JWT_SECRET
+# or by hand:  cp .env.example .env     (Windows PowerShell: copy .env.example .env)
 ```
 
-Open `backend/.env` and at least set a long random **`JWT_SECRET`** (32+ characters). See [Environment variables](#7-environment-variables).
-
-Optional: `cp frontend/.env.example frontend/.env` if your API is not at `http://localhost:5000/api`.
+Then fill in the values listed in [Environment variables](#7-environment-variables) (Firebase key, Gemini key). Old `backend/.env` and `frontend/.env` files are no longer used: move their values into the root `.env` and delete them.
 
 ### 5) Apply the Firestore security rules (recommended)
 
@@ -375,15 +376,15 @@ npm run dev
 
 Open **http://localhost:5173**. The frontend requires port **5173** (`strictPort`); stop any other process using it.
 
-> Changes to `backend/.env` are **not** picked up automatically — type `rs` in the nodemon window (or stop and restart) after editing it.
+> Changes to the root `.env` are **not** picked up automatically (restart the backend; restart the frontend too after changing a `VITE_` value) — type `rs` in the nodemon window (or stop and restart) after editing it.
 
 ### Running a copy cloned from GitHub
 
 Everything the app needs to *run* is deliberately **not** in the repository. Whoever clones it must:
 
 1. run `npm install` in **both** `backend` and `frontend`;
-2. create `backend/.env` from `backend/.env.example` and set `JWT_SECRET`;
-3. add Firebase credentials: their own `backend/serviceAccountKey.json` (see [step 3](#3-create-the-firebase-project-and-database)) with Firestore created in that project — **never** share a key file through GitHub or chat;
+2. create the root `.env` from `.env.example` and set `JWT_SECRET`;
+3. add Firebase credentials: their own `serviceAccountKey.json` (project root; `backend/serviceAccountKey.json` also still works) (see [step 3](#3-create-the-firebase-project-and-database)) with Firestore created in that project — **never** share a key file through GitHub or chat;
 4. start **both** servers (`npm run dev` in `backend` **and** in `frontend`).
 
 The backend prints a setup check when it starts and tells you exactly what is missing. To confirm it is running, open **http://localhost:5000/api/health** — it should show `"server":"up"` and `"database":"connected"`.
@@ -419,9 +420,9 @@ npm run lint           # optional: ESLint
 
 ## 7. Environment variables
 
-### Backend — `backend/.env`
+### All settings — the root `.env`
 
-Copy from [`backend/.env.example`](backend/.env.example). Never commit the real `.env`.
+Copy from [`.env.example`](.env.example). Never commit the real `.env`. Variables that start with `VITE_` are public (they go into the website); everything else is backend-only.
 
 | Variable | Required | Purpose |
 |---|---|---|
@@ -432,7 +433,7 @@ Copy from [`backend/.env.example`](backend/.env.example). Never commit the real 
 | `FIREBASE_AUTH_EMULATOR_HOST` | no | Use the local Firebase Auth emulator, e.g. `127.0.0.1:9099` |
 | `CLIENT_ORIGIN` | yes for non-local use | Allowed browser origin(s) for CORS (comma-separated). Default `http://localhost:5173` |
 | `PUBLIC_APP_URL` | recommended | Public address of the frontend; used in certificate verification links |
-| `FIREBASE_SERVICE_ACCOUNT_PATH` | one of 3 ways | Path to the service-account JSON (default `backend/serviceAccountKey.json`) |
+| `FIREBASE_SERVICE_ACCOUNT_PATH` | one of 3 ways | Path to the service-account JSON (default `serviceAccountKey.json` (project root; `backend/serviceAccountKey.json` also still works)) |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | one of 3 ways | The key JSON (or its base64) — handy on hosting providers |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | one of 3 ways | The three values from the key file |
 | `FIRESTORE_EMULATOR_HOST` | no | Use the local Firestore emulator, e.g. `127.0.0.1:8080` |
@@ -444,20 +445,21 @@ Copy from [`backend/.env.example`](backend/.env.example). Never commit the real 
 | `DEMO_ALLOW_PRIVILEGED_ACCOUNTS` | no (off) | Would also open admin accounts — **keep `false`** |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM` | optional | SMTP for password-reset and notification e-mails (`SMTP_*`, `FROM_*` names also work) |
 | `GEMINI_API_KEY` | optional | Enables the AI tutor chatbot and AI insights. Free key from [Google AI Studio](https://aistudio.google.com/app/apikey) — new keys start with `AQ.` (older ones `AIza`); both work. Paste it without quotes or spaces |
-| `GEMINI_MODEL` | optional | Comma-separated Gemini model names tried in order (default `gemini-flash-latest,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-2.5-flash`). Change it if Google retires a model |
+| `GEMINI_MODEL` | optional | Comma-separated Gemini model names tried in order (these are tried first; the current defaults `gemini-flash-latest, gemini-3.8-flash, 3.7, 3.6, 3.5` always follow, and if all are refused the server asks Google which models the key can use). `gemini-2.5-flash` and older are retired by Google |
 | `NODE_ENV` | no | Set `production` when deployed (also disables demo login) |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | only for `create-admin` | Used once to create the first administrator |
 | `MONGO_URI` | only for `migrate:mongo` | Old MongoDB database to copy from |
 
 > The service-account key, `JWT_SECRET`, SMTP passwords and `GEMINI_API_KEY` are **secrets**. Keep them out of Git.
 
-### Frontend — `frontend/.env` (optional)
+### Website (public) variables
 
-```env
-VITE_API_URL=http://localhost:5000/api
-```
+| Variable | Required | Purpose |
+|---|---|---|
+| `VITE_API_URL` | no (`http://localhost:5000/api`) | Where the website finds the backend API. Read when Vite starts/builds, so restart `npm run dev` (or rebuild) after changing it |
+| `VITE_SOCKET_URL` | no (the API's address) | Only if live-class sockets are on a different address |
 
-This is the only frontend variable. It is read **at build time**, so set it before `npm run build` when the API is on another address.
+The website does **not** use the Firebase JavaScript SDK, so no `VITE_FIREBASE_*` values exist. The build refuses to run if a secret-looking variable (`SECRET`, `PRIVATE`, `GEMINI`, …) is given a `VITE_` name.
 
 ---
 
@@ -642,24 +644,24 @@ firebase deploy --only firestore:rules  # rules only
 |---|---|
 | `npm install` fails or shows engine warnings | Use Node.js 20.19+ (`node -v`). Delete `node_modules` and `package-lock.json` only as a last resort, then reinstall. Run `npm install` in **both** `backend` and `frontend`. |
 | `Firestore connection error: 5 NOT_FOUND` | The Firestore **database was never created** in that Firebase project (or the key belongs to a different project). Create it: Firestore Database → *Create database* → Native mode, ID `(default)`. |
-| Backend says the Firebase key is missing / `PERMISSION_DENIED` | Put the key at `backend/serviceAccountKey.json` (or set `FIREBASE_SERVICE_ACCOUNT_JSON`). Re-download it if it was revoked. |
+| Backend says the Firebase key is missing / `PERMISSION_DENIED` | Put the key at `serviceAccountKey.json` (project root; `backend/serviceAccountKey.json` also still works) (or set `FIREBASE_SERVICE_ACCOUNT_JSON`). Re-download it if it was revoked. |
 | API returns **503 "Database is not connected"** | The backend started but could not reach Firestore. Check the terminal for the connection error and your internet connection. |
 | Terminal never prints `Firestore connected` | Wrong credentials or no database yet (see above). Check `JWT_SECRET` is also set. |
 | Settings shows **Set Your Password** instead of *Change password* | You are in an onboarding session (no permanent password yet). Create one there; afterwards sign in with it. |
 | "Firebase Authentication is not turned on for this project" | Console → Authentication → Get started → Sign-in method → enable **Email/Password**, then try again. |
-| "FIREBASE_WEB_API_KEY is not set" / "not valid for this Firebase project" | Copy the Web API Key from Project settings → General into `backend/.env` (or set `AUTH_PROVIDER=local`) and restart the backend. |
+| "FIREBASE_WEB_API_KEY is not set" / "not valid for this Firebase project" | Copy the Web API Key from Project settings → General into the root `.env` (or set `AUTH_PROVIDER=local`) and restart the backend. |
 | "could not reach Firebase Authentication" | Check your internet connection; the backend calls Google's servers to check passwords. |
 | An instructor cannot sign in after being promoted | They sign in with the same e-mail and password. If they never set a permanent password, demo mode lets any password in; otherwise ask an admin to use *User Management → Reset password*. |
 | Login says "Incorrect email or password" | Normal when the account does not exist or the password is wrong. For testing set `DEMO_LOGIN_MODE=true`, then type `rs` in the nodemon window. Open `http://localhost:5000/api/auth/config` — it must show `"demoMode":true`. |
 | Demo mode stays `false` | `.env` edits need a restart (`rs`); the line must be exactly `DEMO_LOGIN_MODE=true`; and `NODE_ENV` must not be `production`. |
 | "Please change your initial password" | Expected for admin-created accounts — sign in and choose a new password. |
-| Pages say **"Cannot reach the LearnPool server …"** (or the chatbot says it cannot reach the server) | The browser got no answer from the backend: it is not running, it stopped (check its terminal), or the address is wrong. Start it with `npm run dev` in `backend`, open `http://localhost:5000/api/health`, and if you use another address set `VITE_API_URL` in `frontend/.env`. |
-| The backend stops right after `npm run dev` with a numbered list | That is the setup check: follow the list (usually a missing `JWT_SECRET` or `backend/serviceAccountKey.json`). |
-| AI chatbot: "The AI teacher isn't switched on yet" | Add `GEMINI_API_KEY=your_key` to `backend/.env` (free key from Google AI Studio) and restart the backend (`rs`). |
+| Pages say **"Cannot reach the LearnPool server …"** (or the chatbot says it cannot reach the server) | The browser got no answer from the backend: it is not running, it stopped (check its terminal), or the address is wrong. Start it with `npm run dev` in `backend`, open `http://localhost:5000/api/health`, and if you use another address set `VITE_API_URL` in the root `.env` and restart the frontend. |
+| The backend stops right after `npm run dev` with a numbered list | That is the setup check: follow the list (usually a missing `JWT_SECRET` or `serviceAccountKey.json` (project root; `backend/serviceAccountKey.json` also still works)). |
+| AI chatbot: "The AI teacher isn't switched on yet" | Add `GEMINI_API_KEY=your_key` to the root `.env` (free key from Google AI Studio) and restart the backend (`rs`). |
 | AI chatbot: "Google rejected the AI key" | Run `npm run check-ai` in `backend`: it prints Google's exact reply. Create a fresh key at [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey), paste it as `GEMINI_API_KEY=` (no quotes or spaces), restart the backend. |
 | AI chatbot: "free quota is used up" / "model is not available" | Wait a minute for the quota, or set `GEMINI_MODEL` to a current Gemini model name, then restart the backend. |
-| Backend prints "JWT_SECRET is still a placeholder" | Generate a real one: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` and put it in `backend/.env`. (Everyone is signed out once.) Production refuses to start with a placeholder. |
-| Browser shows a **CORS error** | Set `CLIENT_ORIGIN` in `backend/.env` to the exact frontend address and restart the backend. |
+| Backend prints "JWT_SECRET is still a placeholder" | Generate a real one: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` and put it in the root `.env`. (Everyone is signed out once.) Production refuses to start with a placeholder. |
+| Browser shows a **CORS error** | Set `CLIENT_ORIGIN` in the root `.env` to the exact frontend address and restart the backend. |
 | Frontend cannot reach the API | Make sure the backend is running on port 5000, or set `VITE_API_URL` (and rebuild for production). |
 | `Port 5173 is already in use` | Vite is set to `strictPort`. Stop the other process using 5173. |
 | `EADDRINUSE :::5000` | An old backend is still running — stop it (`Ctrl + C`) or change `PORT`. |
@@ -669,7 +671,7 @@ firebase deploy --only firestore:rules  # rules only
 | Certificate PDF cannot be created/downloaded | Check the backend can write to `backend/storage/certificates/`; run `npm install` so `pdfkit` is present; revoked certificates intentionally return an error. If a PDF file is deleted it is rebuilt from the saved record on the next download. |
 | Certificate verification link points to `localhost` | Set `PUBLIC_APP_URL` to your real frontend address. |
 | Password-reset e-mail never arrives | SMTP is optional; without `EMAIL_*` settings e-mails are skipped. Add SMTP credentials to `.env`. |
-| AI tutor says to add a key | Set `GEMINI_API_KEY` in `backend/.env`. |
+| AI tutor says to add a key | Set `GEMINI_API_KEY` in the root `.env`. |
 | `rs` is "not recognized" | `rs` works only inside the nodemon window, not in a normal PowerShell prompt. |
 | Deployment shows a blank page on refresh | Configure the static host to rewrite unknown paths to `index.html`. |
 

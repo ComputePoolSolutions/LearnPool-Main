@@ -2,7 +2,7 @@
  * Writes a full JSON backup of every LearnPool collection to backend/backups/.
  * Run it before any data change:  npm run backup
  */
-require('dotenv').config();
+require('../config/env');   // reads the single root .env
 const fs = require('fs');
 const path = require('path');
 const { create } = require('../db/firestoreStore');
