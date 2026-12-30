@@ -1,0 +1,3 @@
+# LearnPool: search engines and AI assistants may read the public pages.
+User-agent: *
+Allow: /
